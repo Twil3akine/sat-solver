@@ -1,4 +1,5 @@
 use std::io::{self, Read};
+use std::time::Instant;
 
 #[derive(Debug)]
 struct SatProblem {
@@ -95,7 +96,11 @@ fn main() {
     let mut input = String::new();
     io::stdin().read_to_string(&mut input).unwrap();
 
+    let start = Instant::now();
+
     let problem = SatProblem::parse_dimacs(&input);
+
+    let elapsed = start.elapsed();
 
     println!("vars = {}", problem.n_vars);
     println!("clauses = {}", problem.n_clauses);
@@ -114,4 +119,6 @@ fn main() {
             println!("\nUNSAT");
         }
     }
+
+    eprintln!("elapsed: {:.3} ms", elapsed.as_secs_f64() * 1000.0);
 }
