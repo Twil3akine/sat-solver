@@ -60,6 +60,35 @@ impl SatProblem {
 
         clause
     }
+
+    fn eval_lit(lit: i32, mask: usize) -> bool {
+        let var: usize = lit.abs() as usize;
+        let bit: usize = var - 1;
+
+        let value = ((mask >> bit) & 1) == 1;
+
+        if lit > 0 { value } else { !value }
+    }
+
+    fn eval_clause(clause: &[i32], mask: usize) -> bool {
+        clause.iter().any(|&lit| Self::eval_lit(lit, mask))
+    }
+
+    fn eval_formula(&self, mask: usize) -> bool {
+        self.clauses
+            .iter()
+            .all(|clause| Self::eval_clause(clause, mask))
+    }
+
+    fn solve(&self) -> Option<usize> {
+        for mask in 0..(1 << self.n_vars) {
+            if self.eval_formula(mask) {
+                return Some(mask);
+            }
+        }
+
+        None
+    }
 }
 
 fn main() {
@@ -71,4 +100,18 @@ fn main() {
     println!("vars = {}", problem.n_vars);
     println!("clauses = {}", problem.n_clauses);
     println!("{:?}", problem.clauses);
+
+    match problem.solve() {
+        Some(mask) => {
+            println!("\nSAT");
+
+            for i in 0..problem.n_vars {
+                let value = ((mask >> i) & 1) == 1;
+                println!("x{} = {}", i + 1, if value { "True" } else { "False" });
+            }
+        }
+        None => {
+            println!("\nUNSAT");
+        }
+    }
 }
