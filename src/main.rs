@@ -81,15 +81,56 @@ impl SatProblem {
             .all(|clause| Self::eval_clause(clause, mask))
     }
 
-    fn solve(&self) -> Option<usize> {
+    fn eval_formula_with_trace(&self, mask: usize) -> bool {
+        for (i, clause) in self.clauses.iter().enumerate() {
+            let ok = Self::eval_clause(clause, mask);
+
+            eprintln!("clause {} {:?} => {}", i + 1, clause, ok);
+
+            if !ok {
+                return false;
+            }
+        }
+
+        true
+    }
+
+    fn solve(&self, trace: bool) -> Option<usize> {
         for mask in 0..(1 << self.n_vars) {
-            if self.eval_formula(mask) {
+            if trace {
+                eprintln!("try mask = {mask:b}");
+                eprintln!("{}", assignment_string(mask, self.n_vars));
+            }
+
+            let ok = if trace {
+                self.eval_formula_with_trace(mask)
+            } else {
+                self.eval_formula(mask)
+            };
+
+            if trace {
+                eprintln!("result = {ok}");
+                eprintln!("---");
+            }
+
+            if ok {
                 return Some(mask);
             }
         }
 
         None
     }
+}
+
+fn assignment_string(mask: usize, n_vars: usize) -> String {
+    let mut s: String = String::new();
+
+    for i in 0..n_vars {
+        let value: bool = ((mask >> i) & 1) == 1;
+        s.push_str(&format!("x{} = {}\n", i + 1, value));
+    }
+
+    s
 }
 
 fn main() {
@@ -105,14 +146,15 @@ fn main() {
     println!("vars = {}", problem.n_vars);
     println!("clauses = {}", problem.n_clauses);
     println!("{:?}", problem.clauses);
+    eprintln!("---");
 
-    match problem.solve() {
+    match problem.solve(true) {
         Some(mask) => {
             println!("\nSAT");
 
             for i in 0..problem.n_vars {
                 let value = ((mask >> i) & 1) == 1;
-                println!("x{} = {}", i + 1, if value { "True" } else { "False" });
+                println!("x{} = {}", i + 1, value);
             }
         }
         None => {
